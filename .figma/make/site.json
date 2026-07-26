@@ -1,0 +1,10 @@
+{
+  "description": "Upload any business dataset to get an automatic, language-tailored dashboard and report highlighting key insights, trends, and data quality.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
