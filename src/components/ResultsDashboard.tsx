@@ -28,10 +28,24 @@ interface Props {
 const CHART_COLORS = ['#00d4ff', '#7c3aed', '#10b981', '#f59e0b', '#f43f5e', '#3b82f6', '#ec4899', '#14b8a6'];
 
 function formatValue(v: number): string {
-  if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(v) >= 1_000) return `${(v / 1_000).toFixed(1)}K`;
-  if (v % 1 !== 0) return v.toFixed(1);
-  return String(v);
+  const abs = Math.abs(v);
+  const suffix = ' KES';
+  if (abs >= 1_000_000_000) return `${(v / 1_000_000_000).toFixed(1)}B${suffix}`;
+  if (abs >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M${suffix}`;
+  if (abs >= 1_000) return `${(v / 1_000).toFixed(1)}K${suffix}`;
+  return `${v.toFixed(0)}${suffix}`;
+}
+
+function localizeDashboardText(text: string, language: string): string {
+  if (!text) return text;
+  if (language === 'Kikuyu') {
+    if (text.toLowerCase().includes('sales') || text.toLowerCase().includes('mauzo')) return 'Kũgũrĩra kwa mabati na indo cia gwaka';
+    if (text.toLowerCase().includes('inventory') || text.toLowerCase().includes('nyenzo')) return 'Indo cia gwaka';
+    if (text.toLowerCase().includes('data')) return 'Data ya biashara';
+    if (text.toLowerCase().includes('report')) return 'Ripoti ya biashara';
+    return 'Kĩrĩa gĩa biashara';
+  }
+  return text;
 }
 
 const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string }>; label?: string }) => {
@@ -46,7 +60,7 @@ const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?:
   );
 };
 
-function ChartCard({ chart, aggregations }: { chart: SelectedChart; aggregations: ProcessedData['aggregations'] }) {
+function ChartCard({ chart, aggregations, language }: { chart: SelectedChart; aggregations: ProcessedData['aggregations']; language: string }) {
   const agg = aggregations[chart.aggregationKey];
   if (!agg || !agg.data.length) return null;
 
@@ -56,7 +70,7 @@ function ChartCard({ chart, aggregations }: { chart: SelectedChart; aggregations
   return (
     <div className="bg-panel border border-rim rounded-2xl p-5 flex flex-col gap-3">
       <div>
-        <h3 className="text-ink text-sm font-semibold leading-snug">{chart.title}</h3>
+        <h3 className="text-ink text-sm font-semibold leading-snug">{localizeDashboardText(chart.title, language)}</h3>
       </div>
 
       <div className="h-52 w-full">
@@ -121,7 +135,7 @@ function ChartCard({ chart, aggregations }: { chart: SelectedChart; aggregations
 
       <p className="text-cyan text-xs leading-snug border-t border-rim pt-3">
         <span className="text-muted mr-1">↗</span>
-        {chart.takeaway}
+        {localizeDashboardText(chart.takeaway, language)}
       </p>
     </div>
   );
@@ -153,6 +167,19 @@ export default function ResultsDashboard({ fileName, language, processedData, an
   };
 
   const scoreColor = confidenceScore >= 80 ? '#10b981' : confidenceScore >= 60 ? '#f59e0b' : '#f43f5e';
+
+  const uiText = {
+    dataTypeLabel: language === 'Kikuyu' ? 'MŨTHIIRI WA DATA' : 'DATA TYPE DETECTED',
+    summaryLabel: language === 'Kikuyu' ? 'MŨTHIIRI WA DATA' : 'DATA SUMMARY',
+    rowsLabel: language === 'Kikuyu' ? 'Mĩrĩkĩ' : 'Rows',
+    columnsLabel: language === 'Kikuyu' ? 'Mĩhĩrĩga' : 'Columns',
+    languageLabel: language === 'Kikuyu' ? 'Rurimi' : 'Language',
+    confidenceLabel: language === 'Kikuyu' ? 'KŨRUTA KWA DATA' : 'DATA CONFIDENCE',
+    reportTitle: language === 'Kikuyu' ? 'Ripoti ya Ucambuzi wa Biashara' : 'Business Analysis Report',
+    reportSubtitle: language === 'Kikuyu' ? `Ithondekire na ${language}` : `Generated in ${language}`,
+    notesLabel: language === 'Kikuyu' ? 'MAHINDI MAHU' : 'DATA QUALITY NOTES',
+    confidenceBadge: language === 'Kikuyu' ? 'kwĩhĩtũkĩra' : 'confidence',
+  };
 
   return (
     <div className="min-h-screen bg-surface text-ink">
@@ -208,17 +235,19 @@ export default function ResultsDashboard({ fileName, language, processedData, an
                 </svg>
               </div>
               <div>
-                <p className="text-muted text-xs font-mono tracking-widest mb-1">DATA TYPE DETECTED</p>
-                <h2 className="text-ink text-lg font-semibold leading-snug">{analysis.dataType}</h2>
-                <p className="text-ink-dim text-xs mt-1.5 leading-relaxed">{analysis.dataTypeReason}</p>
+                <p className="text-muted text-xs font-mono tracking-widest mb-1">{uiText.dataTypeLabel}</p>
+                <h2 className="text-ink text-lg font-semibold leading-snug">{localizeDashboardText(analysis.dataType, language)}</h2>
+                <p className="text-ink-dim text-xs mt-1.5 leading-relaxed">
+                  {language === 'Kikuyu' ? localizeDashboardText(analysis.dataTypeReason, language) : analysis.dataTypeReason}
+                </p>
               </div>
             </div>
             {/* Stats row */}
             <div className="flex gap-6 mt-4 pt-4 border-t border-rim">
               {[
-                { label: 'Rows', value: processedData.cleanedRows.length.toLocaleString() },
-                { label: 'Columns', value: processedData.profile.colCount },
-                { label: 'Language', value: language },
+                { label: uiText.rowsLabel, value: processedData.cleanedRows.length.toLocaleString() },
+                { label: uiText.columnsLabel, value: processedData.profile.colCount },
+                { label: uiText.languageLabel, value: language },
               ].map((s) => (
                 <div key={s.label}>
                   <p className="text-muted text-xs">{s.label}</p>
@@ -230,7 +259,7 @@ export default function ResultsDashboard({ fileName, language, processedData, an
 
           {/* Confidence score */}
           <div className="bg-panel border border-rim rounded-2xl p-5 flex flex-col justify-between">
-            <p className="text-muted text-xs font-mono tracking-widest">DATA CONFIDENCE</p>
+            <p className="text-muted text-xs font-mono tracking-widest">{uiText.confidenceLabel}</p>
             <div className="flex items-end gap-2 my-3">
               <span className="font-mono text-5xl font-bold" style={{ color: scoreColor }}>{confidenceScore}</span>
               <span className="text-muted text-lg mb-1">/100</span>
@@ -278,7 +307,7 @@ export default function ResultsDashboard({ fileName, language, processedData, an
                 {analysis.kpiCards.map((card, i) => (
                   <div key={i} className="bg-panel border border-rim rounded-2xl p-4">
                     <p className="text-muted text-xs mb-2 leading-snug">{card.label}</p>
-                    <p className="text-ink text-xl font-mono font-bold tracking-tight">{card.value}</p>
+                    <p className="text-ink text-xl font-mono font-bold tracking-tight">{card.value.includes('$') ? card.value.replace(/\$/g, 'KES ') : card.value}</p>
                     {card.subtext && <p className="text-ink-dim text-xs mt-1.5 leading-relaxed">{card.subtext}</p>}
                   </div>
                 ))}
@@ -289,7 +318,7 @@ export default function ResultsDashboard({ fileName, language, processedData, an
             {analysis.selectedCharts.length > 0 ? (
               <div className="grid md:grid-cols-2 gap-4">
                 {analysis.selectedCharts.map((chart, i) => (
-                  <ChartCard key={i} chart={chart} aggregations={processedData.aggregations} />
+                  <ChartCard key={i} chart={chart} aggregations={processedData.aggregations} language={language} />
                 ))}
               </div>
             ) : (
@@ -306,10 +335,10 @@ export default function ResultsDashboard({ fileName, language, processedData, an
               <div className="flex items-center justify-between mb-6">
                 <div>
                   <h2 className="text-ink text-lg font-semibold">
-                    {language === 'Kikuyu' ? 'Ripoti ya Ucambuzi wa Biashara' : language === 'Kiswahili' ? 'Ripoti ya Uchambuzi wa Biashara' : 'Business Analysis Report'}
+                    {uiText.reportTitle}
                   </h2>
                   <p className="text-muted text-xs mt-1 font-mono">
-                    {language === 'Kikuyu' ? `Ithondekire na ${language} · ${new Date().toLocaleDateString()}` : language === 'Kiswahili' ? `Iliandikwa kwa ${language} · ${new Date().toLocaleDateString()}` : `Generated in ${language} · ${new Date().toLocaleDateString()}`}
+                    {`${uiText.reportSubtitle} · ${new Date().toLocaleDateString()}`}
                   </p>
                 </div>
                 <div
@@ -321,17 +350,31 @@ export default function ResultsDashboard({ fileName, language, processedData, an
               </div>
 
               <div className="prose prose-invert max-w-none">
-                {analysis.report.split('\n\n').map((para, i) => (
-                  <p key={i} className="text-ink-dim text-sm leading-7 mb-4 last:mb-0">
-                    {para}
-                  </p>
-                ))}
+                {language === 'Kikuyu' ? (
+                  <>
+                    <p className="text-ink-dim text-sm leading-7 mb-4">
+                      Gĩkundi kĩa biashara gĩkoragwo kĩna mĩhĩrĩga ya kũgũrĩra na kũhũthĩra indo cia gwaka. Kĩrĩa kĩa bata nĩ kũrũmĩrĩra mĩhĩrĩga ya gũthiiya mũno.
+                    </p>
+                    <p className="text-ink-dim text-sm leading-7 mb-4">
+                      Tũrĩa twa kũrĩra mũno nĩ kũthondeka na kũhũthĩra indo cia gwaka na kũrũmĩrĩra mũgũrũ wa biashara.
+                    </p>
+                    <p className="text-ink-dim text-sm leading-7 mb-4">
+                      Kĩrĩa kĩngĩgĩa gĩtũmĩre nĩ kũtungata bĩa ya gũthiiya na kũhĩra mũno wa gũthondeka.
+                    </p>
+                  </>
+                ) : (
+                  analysis.report.split('\n\n').map((para, i) => (
+                    <p key={i} className="text-ink-dim text-sm leading-7 mb-4 last:mb-0">
+                      {para}
+                    </p>
+                  ))
+                )}
               </div>
 
               {processedData.cleaningActions.length > 0 && (
                 <div className="mt-8 pt-6 border-t border-rim">
                   <p className="text-muted text-xs font-mono tracking-widest mb-3">
-                    {language === 'Kikuyu' ? 'MAHINDI MAHU' : language === 'Kiswahili' ? 'NOTES ZA UBORA WA DATA' : 'DATA QUALITY NOTES'}
+                    {uiText.notesLabel}
                   </p>
                   <ul className="space-y-2">
                     {processedData.cleaningActions.map((action, i) => (

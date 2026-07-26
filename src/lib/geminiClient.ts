@@ -32,6 +32,13 @@ export interface GeminiAnalysis {
 async function translateTextWithGroq(text: string, targetLanguage: string, apiKey: string): Promise<string> {
   if (!text || targetLanguage === 'English') return text;
 
+  const instruction =
+    targetLanguage === 'Kikuyu'
+      ? 'Translate the following text to Kikuyu. Do not output Swahili, English, or any other language. Return only the Kikuyu translation and nothing else.'
+      : targetLanguage === 'Kiswahili'
+        ? 'Translate the following text to Kiswahili. Do not output English, Kikuyu, or any other language. Return only the Kiswahili translation and nothing else.'
+        : `Translate the following text to ${targetLanguage}. Preserve the meaning and keep it natural. Return only the translated text in ${targetLanguage} and nothing else.`;
+
   const response = await fetch(
     `https://api.groq.com/openai/v1/chat/completions`,
     {
@@ -45,11 +52,11 @@ async function translateTextWithGroq(text: string, targetLanguage: string, apiKe
         messages: [
           {
             role: 'user',
-            content: `Translate the following text to ${targetLanguage}. Preserve the meaning and keep it natural. Return only the translated text and nothing else.\n\n${text}`,
+            content: `${instruction}\n\n${text}`,
           },
         ],
-        temperature: 0.2,
-        max_tokens: 1200,
+        temperature: 0.1,
+        max_tokens: Math.max(600, Math.min(1800, text.length * 3)),
       }),
     }
   );
